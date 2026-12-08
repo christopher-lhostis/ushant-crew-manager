@@ -1,0 +1,1103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ushant Open Sea — Crew Manager</title>
+<style>
+  :root{
+    --ink:#0b2545; --deep:#081c34; --sea:#155e75; --cyan:#22b8cf; --cyan-l:#e2f6fa;
+    --sand:#f5f1e8; --bg:#f2f6f8; --card:#ffffff; --coral:#e4572e; --ok:#1b998b;
+    --muted:#5c6b7a; --line:#d8e2ea; --amber:#b45309;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  header{background:linear-gradient(120deg,var(--deep) 0%,var(--sea) 100%);color:#fff;padding:0}
+  .topbar{max-width:1200px;margin:0 auto;padding:18px 24px 10px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:12px}
+  .logo-badge{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center}
+  .logo h1{margin:0;font-size:20px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+  .logo small{display:block;font-size:12px;opacity:.8;letter-spacing:.18em;text-transform:none}
+  .wave{display:block;width:100%;height:26px}
+  nav.tabs{max-width:1200px;margin:0 auto;display:flex;gap:6px;padding:0 24px;flex-wrap:wrap}
+  nav.tabs button{border:none;background:rgba(255,255,255,.1);color:#e7f4f8;padding:9px 18px;border-radius:10px 10px 0 0;cursor:pointer;font-size:14px;font-weight:600;font-family:inherit}
+  nav.tabs button.active{background:var(--bg);color:var(--ink)}
+  nav.tabs button:hover{background:rgba(255,255,255,.22)}
+  main{max-width:1200px;margin:0 auto;padding:22px 24px 60px}
+  h2{margin:0 0 4px;font-size:22px}
+  .sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .kpi .num{font-size:30px;font-weight:700;color:var(--sea)}
+  .kpi .num.bad{color:var(--coral)}
+  .kpi .lbl{font-size:13px;color:var(--muted);margin-top:2px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+  .card h3{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:8px}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:none;cursor:pointer;font-family:inherit;font-weight:600;border-radius:10px;padding:9px 16px;font-size:14px;transition:filter .15s}
+  .btn:hover{filter:brightness(1.08)}
+  .btn-primary{background:linear-gradient(120deg,var(--ink),var(--sea));color:#fff}
+  .btn-cyan{background:var(--cyan);color:#04303c}
+  .btn-ghost{background:transparent;border:1.5px solid var(--sea);color:var(--sea)}
+  .btn-danger{background:#fbeae4;color:var(--coral)}
+  .btn-sm{padding:5px 10px;font-size:12.5px;border-radius:8px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  table{border-collapse:collapse;width:100%;background:#fff}
+  th,td{border:1px solid var(--line);padding:7px 9px;font-size:13.5px;text-align:left;vertical-align:top}
+  th{background:#eef4f8;font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink)}
+  .planning-wrap{overflow-x:auto}
+  .chip{display:inline-flex;align-items:center;gap:5px;background:var(--cyan-l);border:1px solid #b6e4ee;color:var(--ink);border-radius:20px;padding:2px 9px;font-size:12.5px;margin:2px 3px 2px 0;font-weight:600}
+  .chip button{border:none;background:none;cursor:pointer;color:var(--coral);font-weight:700;font-size:13px;padding:0;line-height:1}
+  .chip.pref{background:#dff3ec;border-color:#a9ddcc}
+  .cell-actions{display:flex;gap:5px;margin-top:5px;align-items:center}
+  .cell-actions select{font-size:12px;padding:3px 5px;border-radius:7px;border:1px solid var(--line);max-width:190px}
+  .under{background:#fdf0ec}
+  .ok-cell{background:#f2faf8}
+  .badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:700}
+  .b-ok{background:#dff3ec;color:#0c6b58}
+  .b-warn{background:#fdf0ec;color:#a33a17}
+  .b-neutral{background:#eef2f6;color:var(--muted)}
+  input[type=text],input[type=email],input[type=number],input[type=date],select,textarea{
+    font-family:inherit;font-size:14px;padding:8px 10px;border:1.5px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--cyan);border-color:var(--cyan)}
+  label.f{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .row > div{flex:1;min-width:160px}
+  .vol-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #edf2f6;flex-wrap:wrap}
+  .vol-row:last-child{border-bottom:none}
+  .vol-name{font-weight:700;min-width:170px}
+  .avail-dot{width:15px;height:15px;border-radius:50%;display:inline-block;border:1.5px solid var(--line);text-align:center;font-size:9px;line-height:14px;color:#fff;font-weight:700}
+  .avail-dot.on{background:var(--sea);border-color:var(--sea)}
+  .modal-bg{position:fixed;inset:0;background:rgba(8,28,52,.55);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:50;overflow:auto}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;border-radius:16px;max-width:560px;width:100%;padding:24px}
+  .modal h3{margin:0 0 14px}
+  .bar-wrap{background:#eef2f6;border-radius:8px;height:22px;position:relative;overflow:hidden}
+  .bar-fill{background:linear-gradient(90deg,var(--sea),var(--cyan));height:100%;border-radius:8px}
+  .bar-txt{position:absolute;inset:0;font-size:12px;font-weight:700;display:flex;align-items:center;padding:0 8px;color:var(--ink)}
+  .hint{font-size:12.5px;color:var(--muted);margin:6px 0}
+  .flash{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:12px;font-weight:600;font-size:14px;z-index:99;box-shadow:0 6px 24px rgba(0,0,0,.25);display:none;max-width:90vw}
+  .flash.show{display:block}
+  .flash.err{background:var(--coral)}
+  .pill-toggle{display:flex;gap:8px;margin:10px 0}
+  .pill-toggle button{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:6px 14px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;color:var(--muted)}
+  .pill-toggle button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .map-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 18px}
+  .day-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .day-tabs button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:7px 16px;cursor:pointer;font-family:inherit;font-weight:700;color:var(--muted)}
+  .day-tabs button.on{background:var(--sea);border-color:var(--sea);color:#fff}
+  .empty{color:var(--muted);font-style:italic;padding:14px 4px}
+  .stat-line{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+  .stat-line:last-child{border-bottom:none}
+  @media print{
+    header,nav.tabs,.no-print,.btn,.cell-actions,.modal-bg,.flash{display:none!important}
+    body{background:#fff}
+    .card{border:none;padding:0;margin:6px 0}
+    main{max-width:none;padding:0}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-badge">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="#8fe3f2" stroke-width="1.6"/>
+          <path d="M3 14c3-2 5 1.5 7 0s5 1.5 7 0" stroke="#8fe3f2" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <path d="M12 6.5l1.6 3.3-1.1 4.2h-1L10.4 9.8z" fill="#8fe3f2"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Ushant Open Sea</h1>
+        <small>Crew Manager · 28–30 août 2026 · Île d'Ouessant</small>
+      </div>
+    </div>
+    <div style="margin-left:auto" class="no-print">
+      <button class="btn btn-cyan" onclick="switchTab('import')">⬆ Importer des bénévoles</button>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1200 26" preserveAspectRatio="none">
+    <path d="M0 26 C150 4 300 24 450 12 C600 0 750 22 900 10 C1050 -2 1150 18 1200 8 L1200 26 Z" fill="#f2f6f8"/>
+  </svg>
+  <nav class="tabs no-print">
+    <button data-tab="dashboard" onclick="switchTab('dashboard')">Tableau de bord</button>
+    <button data-tab="planning" onclick="switchTab('planning')">Planning</button>
+    <button data-tab="vols" onclick="switchTab('vols')">Bénévoles</button>
+    <button data-tab="posts" onclick="switchTab('posts')">Postes &amp; créneaux</button>
+    <button data-tab="import" onclick="switchTab('import')">Import</button>
+    <button data-tab="sync" onclick="switchTab('sync')">Synchro équipe</button>
+  </nav>
+</header>
+
+<main id="main"></main>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBody"></div>
+</div>
+<div class="flash" id="flash"></div>
+
+<script>
+/* ============================ ÉTAT ============================ */
+const LS_KEY = 'uos-crew-manager-v1';
+const DAY_NAMES = {lundi:'lundi',mardi:'mardi',mercredi:'mercredi',jeudi:'jeudi',vendredi:'vendredi',samedi:'samedi',dimanche:'dimanche'};
+const TRUE_WORDS = /^(\s*)(oui|yes|y|x|vrai|true|1|dispo|disponible|ok|checked)(\s*)$/i;
+
+function defaultState(){
+  return {
+    days:[
+      {id:'d-j', label:'Jeudi', date:'27/08/2026', kind:'Montage'},
+      {id:'d-v', label:'Vendredi', date:'28/08/2026', kind:'Festival'},
+      {id:'d-s', label:'Samedi', date:'29/08/2026', kind:'Festival'},
+      {id:'d-d', label:'Dimanche', date:'30/08/2026', kind:'Festival + Démontage'}
+    ],
+    slots:[
+      {id:'s-mat', label:'Matin', time:'08h – 13h'},
+      {id:'s-apm', label:'Après-midi', time:'13h – 18h'},
+      {id:'s-soir', label:'Soir', time:'18h – 00h30'},
+      {id:'s-nuit', label:'Nuit', time:'00h30 – 02h30'}
+    ],
+    posts:[
+      {id:'p-acc', name:'Accueil / Billetterie', min:2, max:3},
+      {id:'p-buv', name:'Buvette extérieure', min:3, max:5},
+      {id:'p-bar', name:'Bar Grande Salle', min:2, max:4},
+      {id:'p-sec', name:'Sécurité / Ouverture salle', min:2, max:3},
+      {id:'p-cat', name:'Catering bénévoles', min:1, max:2},
+      {id:'p-sce', name:'Backline / Scène', min:1, max:2},
+      {id:'p-mer', name:'Merch / Infos festival', min:1, max:2},
+      {id:'p-net', name:'Nettoyage / Plages horaires', min:2, max:3}
+    ],
+    volunteers:[],
+    assignments:[]
+  };
+}
+let state = load();
+let ui = {tab:'dashboard', day:null, map:{}, lastRows:null, fillTo:'max', autoClear:true};
+
+function load(){
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ const s = JSON.parse(raw); if(s && s.days) return s; } }catch(e){}
+  return defaultState();
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} syncPush(); }
+function uid(p){ return p + '-' + Math.random().toString(36).slice(2,9); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function flash(msg, err){
+  const f = document.getElementById('flash');
+  f.textContent = msg; f.className = 'flash show' + (err?' err':'');
+  clearTimeout(f._t); f._t = setTimeout(()=>f.className='flash', 3400);
+}
+
+/* ============================ NAVIGATION ============================ */
+function switchTab(t){
+  ui.tab = t;
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===t));
+  render();
+}
+function render(){
+  // si une mise à jour distante attend que l'utilisateur ait fini de saisir
+  if(sync.pending && !document.getElementById('modalBg').classList.contains('open')
+     && !['INPUT','TEXTAREA','SELECT'].includes((document.activeElement||{}).tagName||'')){
+    const p = sync.pending; sync.pending = null;
+    applyRemote(p); flash('Mise à jour reçue de la base partagée. 🔄'); return;
+  }
+  const m = document.getElementById('main');
+  if(ui.tab==='dashboard') m.innerHTML = viewDashboard();
+  else if(ui.tab==='planning') m.innerHTML = viewPlanning();
+  else if(ui.tab==='vols') m.innerHTML = viewVols();
+  else if(ui.tab==='posts') m.innerHTML = viewPosts();
+  else if(ui.tab==='import') m.innerHTML = viewImport();
+  else if(ui.tab==='sync') m.innerHTML = viewSync();
+}
+
+/* ============================ HELPERS MÉTIER ============================ */
+function volName(v){ return (v.first||'') + ' ' + (v.last||'').toUpperCase(); }
+function shiftsOf(volId){ return state.assignments.filter(a=>a.volId===volId); }
+function slotKey(day,slot){ return day+'|'+slot; }
+function assignedIn(dayId,slotId,postId){
+  return state.assignments.filter(a=>a.dayId===dayId && a.slotId===slotId && a.postId===postId);
+}
+function isAvailable(v, dayId){ return v.avail && v.avail.includes(dayId); }
+function worksThatDay(v, dayId){ return state.assignments.some(a=>a.volId===v.id && a.dayId===dayId); }
+function slotDemand(dayId,slotId){
+  let mn=0,mx=0;
+  state.posts.forEach(p=>{ mn+=p.min; mx+=p.max; });
+  return {mn,mx};
+}
+function slotCount(dayId,slotId){
+  return state.assignments.filter(a=>a.dayId===dayId&&a.slotId===slotId).length;
+}
+function coverage(){
+  const rows=[];
+  state.days.forEach(d=>state.slots.forEach(s=>{
+    const c=slotCount(d.id,s.id), dem=slotDemand(d.id,s.id);
+    rows.push({day:d,slot:s,count:c,min:dem.mn,max:dem.mx,ratio:dem.mn? c/dem.mn : 1});
+  }));
+  return rows;
+}
+function understaffed(){
+  return coverage().filter(r=>r.count < r.min);
+}
+
+/* ============================ DISPATCH AUTOMATIQUE ============================ */
+function autoAssign(){
+  if(!state.volunteers.length){ flash('Importez d\u2019abord des bénévoles (onglet Import).', true); return; }
+  if(ui.autoClear) state.assignments = [];
+  const load = {}; state.volunteers.forEach(v=>load[v.id]=0);
+  state.assignments.forEach(a=>{ if(load[a.volId]!=null) load[a.volId]++; });
+
+  // Liste des besoins : (jour, créneau, poste) avec capacité cible
+  const needs=[];
+  state.days.forEach(d=>state.slots.forEach(s=>{
+    state.posts.forEach(p=>{
+      const already = assignedIn(d.id,s.id,p.id).length;
+      const target = ui.fillTo==='min' ? p.min : p.max;
+      const missing = target - already;
+      if(missing>0) needs.push({d,s,p,missing});
+    });
+  }));
+
+  // Trier par rareté : postes où peu de gens sont dispo d'abord
+  const eligibleCount = n => state.volunteers.filter(v=>
+    isAvailable(v,n.d.id) && !worksThatDay(v,n.d.id)).length;
+  needs.sort((a,b)=> eligibleCount(a)-eligibleCount(b) || (a.p.max-a.p.min)-(b.p.max-b.p.min));
+
+  let placed=0, unfilled=[];
+  needs.forEach(n=>{
+    while(n.missing>0){
+      const cands = state.volunteers.filter(v=>
+        isAvailable(v,n.d.id) && !worksThatDay(v,n.d.id)
+      ).sort((a,b)=>{
+        const pa = (a.prefs||[]).includes(n.p.id)?-3:0;
+        const pb = (b.prefs||[]).includes(n.p.id)?-3:0;
+        return (pa+load[a.id]) - (pb+load[b.id]);
+      });
+      if(!cands.length) break;
+      const v = cands[0];
+      state.assignments.push({id:uid('a'), dayId:n.d.id, slotId:n.s.id, postId:n.p.id, volId:v.id, auto:true});
+      load[v.id]++; n.missing--; placed++;
+    }
+    if(n.missing>0) unfilled.push(n.d.label+' '+n.s.label+' · '+n.p.name);
+  });
+  save(); render();
+  if(unfilled.length){
+    flash(placed+' affectations créées. '+unfilled.length+' poste(s) encore en sous-effectif : '+unfilled.slice(0,3).join(' ; ')+(unfilled.length>3?'…':''), true);
+  } else {
+    flash('Dispatch terminé : '+placed+' affectations créées, tous les postes sont au niveau demandé. ✔');
+  }
+}
+function clearAssignments(){
+  if(!confirm('Supprimer toutes les affectations ? (Les bénévoles et le paramétrage sont conservés.)')) return;
+  state.assignments=[]; save(); render(); flash('Planning vidé.');
+}
+
+/* ============================ VUE : TABLEAU DE BORD ============================ */
+function viewDashboard(){
+  const nv = state.volunteers.length;
+  const na = state.assignments.length;
+  const und = understaffed();
+  const covRows = coverage();
+  const covPct = Math.round(100*covRows.reduce((s,r)=>s+Math.min(1,r.ratio),0)/Math.max(1,covRows.length));
+
+  // Charge par bénévole
+  const byLoad={};
+  state.volunteers.forEach(v=>{ const n=shiftsOf(v.id).length; byLoad[n]=(byLoad[n]||0)+1; });
+  const maxLoad = Math.max(3, ...Object.keys(byLoad).map(Number));
+  let bars='';
+  for(let i=0;i<=Math.min(maxLoad,8);i++){
+    const n=byLoad[i]||0, pct=nv?Math.round(100*n/nv):0;
+    bars += '<div style="display:flex;align-items:center;gap:10px;margin:6px 0">'
+      + '<span style="width:90px;font-size:13px;color:var(--muted)">'+i+' créneau'+(i>1?'x':'')+'</span>'
+      + '<div class="bar-wrap" style="flex:1"><div class="bar-fill" style="width:'+pct+'%"></div><span class="bar-txt">'+n+' bénévole'+(n>1?'s':'')+'</span></div></div>';
+  }
+
+  // Bénévoles non affectés ou sans dispo
+  const noAvail = state.volunteers.filter(v=>!v.avail||!v.avail.length).length;
+  const idle = state.volunteers.filter(v=>shiftsOf(v.id).length===0 && v.avail && v.avail.length).length;
+
+  let covTable = '<table><tr><th>Jour</th><th>Créneau</th><th>Effectif</th><th>Objectif (min–max)</th><th>Couverture</th></tr>';
+  covRows.forEach(r=>{
+    const okAll = r.count>=r.min;
+    covTable += '<tr class="'+(okAll?'ok-cell':'under')+'">'
+      + '<td>'+esc(r.day.label)+' <small style="color:var(--muted)">'+esc(r.day.date)+'</small></td>'
+      + '<td>'+esc(r.slot.label)+' <small style="color:var(--muted)">'+esc(r.slot.time)+'</small></td>'
+      + '<td><b>'+r.count+'</b></td><td>'+r.min+' – '+r.max+'</td>'
+      + '<td><span class="badge '+(okAll?'b-ok':'b-warn')+'">'+(okAll?'✔ Complet':'⚠ Manque '+(r.min-r.count))+'</span></td></tr>';
+  });
+  covTable += '</table>';
+
+  return '<h2>Tableau de bord</h2><p class="sub">Vue d\u2019ensemble de l\u2019équipe du festival '+state.days.length+' jours · '+state.slots.length+' créneaux/jour · '+state.posts.length+' postes.</p>'
+   + '<div class="cards">'
+   + kpi(nv,'Bénévoles inscrits')
+   + kpi(na,'Affectations')
+   + kpi(covPct+' %','Couverture des postes', covPct<100)
+   + kpi(und.length?und.length:'0','Créneaux en sous-effectif', und.length>0)
+   + '</div>'
+   + (noAvail?'<div class="card" style="border-left:4px solid var(--amber)"><b>⚠ '+noAvail+' bénévole(s)</b> n\u2019ont aucune disponibilité renseignée : vérifiez le mapping de l\u2019import (onglet Import) ou complétez leurs fiches (onglet Bénévoles).</div>':'')
+   + '<div class="card"><h3>🧭 Couverture par créneau</h3><div class="planning-wrap">'+covTable+'</div>'
+   + '<div class="row" style="margin-top:14px">'
+   + '<div><button class="btn btn-primary" onclick="switchTab(\'planning\')">Ouvrir le planning</button></div>'
+   + '<div><button class="btn btn-cyan" onclick="autoAssign()">⚡ Dispatch automatique</button></div></div></div>'
+   + '<div class="card"><h3>📊 Charge de l\u2019équipe</h3>'+bars
+   + '<div class="stat-line"><span>Bénévoles disponibles mais sans affectation</span><b>'+idle+'</b></div>'
+   + '<div class="stat-line"><span>Bénévoles sans disponibilité renseignée</span><b>'+noAvail+'</b></div>'
+   + '<div class="stat-line"><span>Objectif d\u2019équipes</span><b>'+state.posts.reduce((s,p)=>s+p.min,0)+' à '+state.posts.reduce((s,p)=>s+p.max,0)+' personnes / créneau</b></div>'
+   + '</div>';
+}
+function kpi(n,l,bad){ return '<div class="kpi"><div class="num'+(bad?' bad':'')+'">'+n+'</div><div class="lbl">'+l+'</div></div>'; }
+
+/* ============================ VUE : PLANNING ============================ */
+function viewPlanning(){
+  if(!ui.day) ui.day = state.days[1] ? state.days[1].id : state.days[0].id;
+  const d = state.days.find(x=>x.id===ui.day) || state.days[0];
+  let tabs = '<div class="day-tabs">';
+  state.days.forEach(x=>{
+    const c = state.slots.reduce((s,sl)=>s+slotCount(x.id,sl.id),0);
+    tabs += '<button class="'+(x.id===d.id?'on':'')+'" onclick="ui.day=\''+x.id+'\';render()">'+esc(x.label)+' <small style="font-weight:400">'+esc(x.date)+' · '+c+' pers.</small></button>';
+  });
+  tabs += '</div>';
+
+  let tbl = '<table><tr><th style="min-width:120px">Créneau</th>';
+  state.posts.forEach(p=>{ tbl += '<th>'+esc(p.name)+'<br><small style="font-weight:400;color:var(--muted)">min '+p.min+' · max '+p.max+'</small></th>'; });
+  tbl += '</tr>';
+
+  state.slots.forEach(s=>{
+    tbl += '<tr><td><b>'+esc(s.label)+'</b><br><small style="color:var(--muted)">'+esc(s.time)+'</small></td>';
+    state.posts.forEach(p=>{
+      const list = assignedIn(d.id,s.id,p.id);
+      const cls = list.length < p.min ? 'under' : (list.length>=p.max ? 'ok-cell' : '');
+      tbl += '<td class="'+cls+'">';
+      list.forEach(a=>{
+        const v = state.volunteers.find(x=>x.id===a.volId);
+        if(!v) return;
+        const pref = (v.prefs||[]).includes(p.id);
+        tbl += '<span class="chip'+(pref?' pref':'')+'" title="'+esc(volName(v))+'">'+esc(volName(v))
+             + '<button title="Retirer" onclick="removeAssignment(\''+a.id+'\')">✕</button></span>';
+      });
+      tbl += '<div class="cell-actions"><select onchange="manualAssign(this,\''+d.id+'\',\''+s.id+'\',\''+p.id+'\')">'
+        + '<option value="">+ Ajouter…</option>'
+        + eligibleOptions(v=>isAvailable(v,d.id) && !worksThatDay(v,d.id), p.id, null)
+        + '</select><span style="font-size:11.5px;color:var(--muted)">'+list.length+'/'+p.max+'</span></div></td>';
+    });
+    tbl += '</tr>';
+  });
+  tbl += '</table>';
+
+  const und = understaffed().filter(r=>r.day.id===d.id);
+  let alertBox='';
+  if(und.length){
+    alertBox = '<div class="card" style="border-left:4px solid var(--coral)"><h3>⚠ Sous-effectif le '+esc(d.label)+' '+esc(d.date)+'</h3>'
+      + und.map(r=>'<div class="stat-line"><span>'+esc(r.slot.label)+' ('+esc(r.slot.time)+') — global</span><b style="color:var(--coral)">'+r.count+' / '+r.min+' min</b></div>').join('')+'</div>';
+  }
+
+  return '<h2>Planning</h2><p class="sub">Cliquez sur « + Ajouter » pour affecter un bénévole : seules les personnes disponibles ce jour-là et non déjà occupées sur ce créneau sont proposées. Un ✕ retire l\u2019affectation.</p>'
+   + tabs + alertBox
+   + '<div class="card"><div class="planning-wrap">'+tbl+'</div>'
+   + '<div class="row" style="margin-top:14px">'
+   + '<div><button class="btn btn-primary" onclick="autoAssign()">⚡ Dispatch automatique'+(ui.fillTo==='min'?' (minimum)':' (complet)')+'</button></div>'
+   + '<div><button class="btn btn-ghost" onclick="toggleFill();">Cible : '+(ui.fillTo==='min'?'effectif minimum':'effectif maximum')+'</button></div>'
+   + '<div><button class="btn btn-danger" onclick="clearAssignments()">Vider le planning</button></div>'
+   + '<div><button class="btn btn-ghost" onclick="window.print()">🖨 Imprimer le jour</button></div>'
+   + '</div><p class="hint">Astuce : les pastilles bleu-vert indiquent une affectation conforme à la préférence de poste du bénévole.</p></div>';
+}
+function eligibleOptions(filter, prefPostId, prefixFn){
+  return state.volunteers.filter(filter)
+    .sort((a,b)=>volName(a).localeCompare(volName(b)))
+    .map(v=>'<option value="'+v.id+'">'+(prefPostId&&(v.prefs||[]).includes(prefPostId)?'★ ':'')+(prefixFn?prefixFn(v):'')+esc(volName(v))+'</option>')
+    .join('');
+}
+function manualAssign(sel, dayId, slotId, postId){
+  const volId = sel.value; if(!volId) return;
+  const v = state.volunteers.find(x=>x.id===volId);
+  if(!v) return;
+  if(!isAvailable(v,dayId)){ if(!confirm(volName(v)+' n\u2019est pas déclaré·e disponible ce jour-là. Affecter quand même ?')){ sel.value=''; return; } }
+  if(worksThatDay(v,dayId)){ if(!confirm(volName(v)+' travaille déjà un autre créneau ce jour-là. Affecter quand même ?')){ sel.value=''; return; } }
+  state.assignments.push({id:uid('a'), dayId, slotId, postId, volId, auto:false});
+  save(); render();
+}
+function removeAssignment(id){
+  state.assignments = state.assignments.filter(a=>a.id!==id);
+  save(); render();
+}
+function toggleFill(){ ui.fillTo = ui.fillTo==='min'?'max':'min'; render(); }
+
+/* ============================ VUE : BÉNÉVOLES ============================ */
+function viewVols(){
+  let rows='';
+  const vols = [...state.volunteers].sort((a,b)=>volName(a).localeCompare(volName(b)));
+  vols.forEach(v=>{
+    const n = shiftsOf(v.id).length;
+    const dots = state.days.map(d=>{
+      const on = isAvailable(v,d.id);
+      return '<span class="avail-dot'+(on?' on':'')+'" title="'+esc(d.label)+' '+(on?'disponible':'indisponible')+'">'+esc(d.label[0])+'</span>';
+    }).join(' ');
+    const prefNames = (v.prefs||[]).map(id=>{ const p=state.posts.find(x=>x.id===id); return p?p.name:''; }).filter(Boolean).join(', ');
+    rows += '<div class="vol-row">'
+      + '<span class="vol-name">'+esc(volName(v))+'</span>'
+      + '<span>'+dots+'</span>'
+      + '<span class="badge '+(n?'b-ok':'b-neutral')+'">'+n+' créneau'+(n>1?'x':'')+'</span>'
+      + '<span style="color:var(--muted);font-size:12.5px;min-width:160px">'+esc(v.email||'')+'</span>'
+      + (prefNames?'<span class="badge b-ok">★ '+esc(prefNames)+'</span>':'')
+      + '<span style="margin-left:auto;display:flex;gap:6px">'
+      + '<button class="btn btn-ghost btn-sm" onclick="editVol(\''+v.id+'\')">Modifier</button>'
+      + '<button class="btn btn-danger btn-sm" onclick="deleteVol(\''+v.id+'\')">Suppr.</button></span></div>';
+  });
+  return '<h2>Bénévoles <span class="badge b-neutral">'+state.volunteers.length+'</span></h2>'
+   + '<p class="sub">Fiches, disponibilités (points colorés = disponible ce jour) et charge de travail.</p>'
+   + '<div class="row" style="margin-bottom:14px">'
+   + '<div><button class="btn btn-primary" onclick="editVol(null)">+ Ajouter un bénévole</button></div>'
+   + '<div><button class="btn btn-ghost" onclick="exportVols()">⬇ Exporter la liste (CSV)</button></div>'
+   + '<div><button class="btn btn-cyan" onclick="demoData()">Données de démonstration (80 pers.)</button></div>'
+   + '</div>'
+   + '<div class="card">'+(rows||'<div class="empty">Aucun bénévole pour le moment. Utilisez l\u2019onglet Import (CSV / Google Forms) ou les données de démonstration.</div>')+'</div>';
+}
+function deleteVol(id){
+  if(!confirm('Supprimer ce bénévole et ses affectations ?')) return;
+  state.volunteers = state.volunteers.filter(v=>v.id!==id);
+  state.assignments = state.assignments.filter(a=>a.volId!==id);
+  save(); render();
+}
+function editVol(id){
+  const v = id ? state.volunteers.find(x=>x.id===id) : {first:'',last:'',email:'',phone:'',avail:[],prefs:[]};
+  let html = '<h3>'+(id?'Modifier':'Nouveau')+' bénévole</h3>'
+   + '<div class="row"><div><label class="f">Prénom</label><input type="text" id="ev-first" value="'+esc(v.first)+'"></div>'
+   + '<div><label class="f">Nom</label><input type="text" id="ev-last" value="'+esc(v.last)+'"></div></div>'
+   + '<div class="row"><div><label class="f">Email</label><input type="email" id="ev-email" value="'+esc(v.email||'')+'"></div>'
+   + '<div><label class="f">Téléphone</label><input type="text" id="ev-phone" value="'+esc(v.phone||'')+'"></div></div>'
+   + '<label class="f">Disponibilités</label><div style="display:flex;gap:14px;flex-wrap:wrap;margin:4px 0 10px">'
+   + state.days.map(d=>'<label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" class="ev-day" value="'+d.id+'" '+(isAvailable(v,d.id)?'checked':'')+'> '+esc(d.label)+' '+esc(d.date)+'</label>').join('')
+   + '</div>'
+   + '<label class="f">Préférences de poste</label><div style="display:flex;gap:14px;flex-wrap:wrap;margin:4px 0 16px">'
+   + state.posts.map(p=>'<label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" class="ev-pref" value="'+p.id+'" '+(((v.prefs)||[]).includes(p.id)?'checked':'')+'> '+esc(p.name)+'</label>').join('')
+   + '</div>'
+   + '<div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-ghost" onclick="closeModal()">Annuler</button>'
+   + '<button class="btn btn-primary" onclick="saveVol('+(id?"'"+id+"'":'null')+')">Enregistrer</button></div>';
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalBg').classList.add('open');
+}
+function saveVol(id){
+  const first=document.getElementById('ev-first').value.trim();
+  const last=document.getElementById('ev-last').value.trim();
+  if(!first && !last){ flash('Renseignez au moins un prénom ou un nom.', true); return; }
+  const avail=[...document.querySelectorAll('.ev-day:checked')].map(c=>c.value);
+  const prefs=[...document.querySelectorAll('.ev-pref:checked')].map(c=>c.value);
+  const data={first,last,email:document.getElementById('ev-email').value.trim(),phone:document.getElementById('ev-phone').value.trim(),avail,prefs};
+  if(id){ Object.assign(state.volunteers.find(x=>x.id===id), data); }
+  else { state.volunteers.push(Object.assign({id:uid('v')}, data)); }
+  closeModal(); save(); render(); flash('Bénévole enregistré. ✔');
+}
+function closeModal(){ document.getElementById('modalBg').classList.remove('open'); }
+
+/* ============================ VUE : POSTES & CRÉNEAUX ============================ */
+function viewPosts(){
+  let pt = '<table><tr><th>Poste</th><th style="width:110px">Min</th><th style="width:110px">Max</th><th style="width:90px"></th></tr>';
+  state.posts.forEach(p=>{
+    pt += '<tr><td><b>'+esc(p.name)+'</b></td>'
+      + '<td><input type="number" min="0" value="'+p.min+'" style="width:80px" onchange="updPost(\''+p.id+'\',\'min\',this.value)"></td>'
+      + '<td><input type="number" min="0" value="'+p.max+'" style="width:80px" onchange="updPost(\''+p.id+'\',\'max\',this.value)"></td>'
+      + '<td><button class="btn btn-danger btn-sm" onclick="delPost(\''+p.id+'\')">✕</button></td></tr>';
+  });
+  pt += '</table>';
+
+  let dt = '<table><tr><th>Jour</th><th>Date</th><th>Type</th><th style="width:90px"></th></tr>';
+  state.days.forEach(d=>{
+    dt += '<tr><td><input type="text" value="'+esc(d.label)+'" style="width:110px" onchange="updDay(\''+d.id+'\',\'label\',this.value)"></td>'
+      + '<td><input type="text" value="'+esc(d.date)+'" style="width:110px" onchange="updDay(\''+d.id+'\',\'date\',this.value)"></td>'
+      + '<td><input type="text" value="'+esc(d.kind||'')+'" onchange="updDay(\''+d.id+'\',\'kind\',this.value)"></td>'
+      + '<td><button class="btn btn-danger btn-sm" onclick="delDay(\''+d.id+'\')">✕</button></td></tr>';
+  });
+  dt += '</table>';
+
+  let st = '<table><tr><th>Créneau</th><th>Horaires</th><th style="width:90px"></th></tr>';
+  state.slots.forEach(s=>{
+    st += '<tr><td><input type="text" value="'+esc(s.label)+'" style="width:130px" onchange="updSlot(\''+s.id+'\',\'label\',this.value)"></td>'
+      + '<td><input type="text" value="'+esc(s.time)+'" onchange="updSlot(\''+s.id+'\',\'time\',this.value)"></td>'
+      + '<td><button class="btn btn-danger btn-sm" onclick="delSlot(\''+s.id+'\')">✕</button></td></tr>';
+  });
+  st += '</table>';
+
+  return '<h2>Postes, jours &amp; créneaux</h2><p class="sub">Le paramétrage définit les besoins que le dispatch automatique cherchera à couvrir.</p>'
+   + '<div class="card"><h3>🎯 Postes de bénévolat</h3><div class="planning-wrap">'+pt+'</div>'
+   + '<div class="row" style="margin-top:12px"><div style="display:flex;gap:8px;flex:2;min-width:260px">'
+   + '<input type="text" id="np-name" placeholder="Nom du nouveau poste…" style="flex:1">'
+   + '<button class="btn btn-primary" onclick="addPost()">+ Ajouter</button></div></div></div>'
+   + '<div class="row"><div class="card" style="flex:1"><h3>📅 Jours du festival</h3>'+dt
+   + '<button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="addDay()">+ Ajouter un jour</button></div>'
+   + '<div class="card" style="flex:1"><h3>⏰ Créneaux quotidiens</h3>'+st
+   + '<button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="addSlot()">+ Ajouter un créneau</button></div></div>'
+   + '<div class="card" style="margin-top:18px"><h3>💾 Données</h3><div class="row">'
+   + '<div><button class="btn btn-ghost" onclick="exportAll()">⬇ Sauvegarde complète (JSON)</button></div>'
+   + '<div><button class="btn btn-ghost" onclick="importAllClick()">⬆ Restaurer une sauvegarde</button></div>'
+   + '<div><input type="file" id="allfile" accept=".json" style="display:none" onchange="importAll(event)"></div>'
+   + '<div><button class="btn btn-danger" onclick="resetAll()">Réinitialiser l\u2019application</button></div>'
+   + '</div><p class="hint">Les données sont enregistrées automatiquement dans ce navigateur. Faites une sauvegarde JSON régulièrement et partagez-la avec le reste de l\u2019équipe orga.</p></div>';
+}
+function updPost(id,k,val){ const p=state.posts.find(x=>x.id===id); p[k]=Math.max(0,parseInt(val)||0); if(p.max<p.min)p.max=p.min; save(); }
+function addPost(){ const n=document.getElementById('np-name').value.trim(); if(!n)return; state.posts.push({id:uid('p'),name:n,min:2,max:3}); save(); render(); }
+function delPost(id){ if(!confirm('Supprimer ce poste ? Les affectations liées seront perdues.'))return; state.posts=state.posts.filter(p=>p.id!==id); state.assignments=state.assignments.filter(a=>a.postId!==id); save(); render(); }
+function updDay(id,k,val){ state.days.find(x=>x.id===id)[k]=val; save(); }
+function addDay(){ const d=state.days.length; state.days.push({id:uid('d'),label:'Jour '+(d+1),date:'',kind:''}); save(); render(); }
+function delDay(id){ if(state.days.length<=1){flash('Gardez au moins un jour.',true);return;} if(!confirm('Supprimer ce jour et ses affectations ?'))return; state.days=state.days.filter(d=>d.id!==id); state.assignments=state.assignments.filter(a=>a.dayId!==id); if(ui.day===id)ui.day=null; save(); render(); }
+function updSlot(id,k,val){ state.slots.find(x=>x.id===id)[k]=val; save(); }
+function addSlot(){ state.slots.push({id:uid('s'),label:'Nouveau créneau',time:''}); save(); render(); }
+function delSlot(id){ if(state.slots.length<=1){flash('Gardez au moins un créneau.',true);return;} if(!confirm('Supprimer ce créneau et ses affectations ?'))return; state.slots=state.slots.filter(s=>s.id!==id); state.assignments=state.assignments.filter(a=>a.slotId!==id); save(); render(); }
+function resetAll(){ if(!confirm('Tout réinitialiser (bénévoles, affectations, paramétrage) ?'))return; state=defaultState(); save(); switchTab('dashboard'); flash('Application réinitialisée.'); }
+function exportAll(){
+  download('uos-crew-sauvegarde.json', JSON.stringify(state,null,2), 'application/json');
+}
+function importAllClick(){ document.getElementById('allfile').click(); }
+function importAll(ev){
+  const f=ev.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const s=JSON.parse(r.result); if(!s.days||!s.volunteers) throw 0; state=s; save(); render(); flash('Sauvegarde restaurée. ✔'); }catch(e){ flash('Fichier JSON invalide.', true); } };
+  r.readAsText(f);
+}
+
+/* ============================ CSV / IMPORT ============================ */
+function parseCSV(text){
+  // détection du séparateur
+  const firstLine = text.split(/\r?\n/)[0]||'';
+  const semi = (firstLine.match(/;/g)||[]).length, comma=(firstLine.match(/,/g)||[]).length;
+  const sep = semi>=comma ? ';' : ',';
+  const rows=[]; let row=[], cur='', inQ=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(inQ){
+      if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else inQ=false; }
+      else cur+=c;
+    } else {
+      if(c==='"') inQ=true;
+      else if(c===sep){ row.push(cur); cur=''; }
+      else if(c==='\n'){ row.push(cur); rows.push(row); row=[]; cur=''; }
+      else if(c==='\r'){ /* skip */ }
+      else cur+=c;
+    }
+  }
+  if(cur!==''||row.length){ row.push(cur); rows.push(row); }
+  if(!rows.length) return {headers:[],rows:[]};
+  const headers = rows[0].map(h=>h.trim());
+  const data = rows.slice(1).filter(r=>r.some(c=>c.trim()!=='')).map(r=>{
+    const o={}; headers.forEach((h,i)=>o[h]=(r[i]||'').trim()); return o;
+  });
+  return {headers, rows:data, sep};
+}
+function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+function parseAvailText(txt){
+  const t = norm(txt);
+  const found = new Set();
+  Object.keys(DAY_NAMES).forEach(dn=>{ if(t.includes(dn)) found.add(dn); });
+  // dates du type 28/08 présentes dans les jours du festival
+  state.days.forEach(d=>{
+    const m = (d.date||'').match(/^(\d{1,2})\/(\d{1,2})/);
+    if(m && t.includes(m[1]+'/'+m[2])) found.add(d.label.toLowerCase());
+  });
+  return state.days.filter(d=>found.has(d.label.toLowerCase())).map(d=>d.id);
+}
+function truthy(v){ return v!=null && v.trim()!=='' && !/^non|^no$|^0$|^faux|^absen/i.test(v.trim()); }
+function inferMapping(headers){
+  const m={first:null,last:null,email:null,phone:null,availText:null,dayCols:[],pref:null};
+  headers.forEach((h,i)=>{
+    const n=norm(h);
+    if(m.first===null && /prenom|prÉnom|first/.test(n)) m.first=i;
+    if(m.last===null && /(nom(?!.*poste))|last|famille/.test(n) && !/poste|pref|note/.test(n)) m.last=i;
+    if(m.email===null && /mail|courriel/.test(n)) m.email=i;
+    if(m.phone===null && /tel|phone|portable|gsm/.test(n)) m.phone=i;
+    if(m.pref===null && /poste|pref|souhait|mission|equipe/.test(n) && !/nom/.test(n)) m.pref=i;
+    // colonnes-jours : en-tête contenant un jour ou une date du festival
+    let isDay=false;
+    Object.keys(DAY_NAMES).forEach(dn=>{ if(n.includes(dn)) isDay=true; });
+    state.days.forEach(d=>{ if(n.includes(norm(d.label))||n.includes(d.date||'§')) isDay=true; });
+    if(isDay) m.dayCols.push({i, dayId:(function(){
+      for(const dn of Object.keys(DAY_NAMES)){ if(n.includes(dn)){ const d=state.days.find(x=>norm(x.label)===dn); if(d) return d.id; } }
+      const d=state.days.find(x=>n.includes(norm(x.label))); return d?d.id:null;
+    })()});
+  });
+  if(m.first===null && headers.length) m.first=0;
+  if(m.last===null && headers.length>1) m.last=1;
+  if(m.first!==null && m.first===m.last && headers.length>1) m.last=(m.first+1)%headers.length;
+  // colonne multi-valeurs de dispo
+  if(!m.dayCols.length){
+    headers.forEach((h,i)=>{
+      if(m.availText===null && /dispo|disponibil|present|disponibilité/.test(norm(h))) m.availText=i;
+    });
+    if(m.availText===null && headers.length>2) m.availText = headers.length-1;
+  }
+  return m;
+}
+function mapVolunteer(row, m){
+  const H=row.__headers;
+  const first = m.first!=null ? (row[H[m.first]]||'') : '';
+  const last = m.last!=null ? (row[H[m.last]]||'') : '';
+  let avail=[];
+  if(m.availText!=null){ avail = parseAvailText(row[H[m.availText]]); }
+  m.dayCols.forEach(dc=>{
+    const v=row[H[dc.i]];
+    if(dc.dayId && truthy(v) && !avail.includes(dc.dayId)) avail.push(dc.dayId);
+  });
+  let prefs=[];
+  if(m.pref!=null){
+    const t=row[H[m.pref]]||'';
+    state.posts.forEach(p=>{ if(norm(t).includes(norm(p.name).slice(0,6))) prefs.push(p.id); });
+  }
+  return {id:uid('v'), first:first.trim(), last:last.trim(),
+    email: m.email!=null?(row[H[m.email]]||''):'', phone: m.phone!=null?(row[H[m.phone]]||''):'',
+    avail, prefs};
+}
+
+function viewImport(){
+  const done = ui.lastRows ? true : false;
+  let preview='';
+  if(ui.lastRows){
+    const {rows,headers,m} = ui.lastRows;
+    const mapped = rows.map(r=>mapVolunteer(r,m));
+    const withAvail = mapped.filter(v=>v.avail.length>0).length;
+    preview = '<div class="card"><h3>🔎 Aperçu de l\u2019analyse</h3>'
+      + '<p class="hint">'+rows.length+' ligne(s) détectée(s), '+headers.length+' colonne(s). <b>'+withAvail+'</b> bénévole(s) avec au moins une disponibilité reconnue.</p>'
+      + '<div class="map-grid">'
+      + mapSel('Prénom','m-first',headers,m.first)
+      + mapSel('Nom','m-last',headers,m.last)
+      + mapSel('Email','m-email',headers,m.email)
+      + mapSel('Téléphone','m-phone',headers,m.phone)
+      + mapSel('Poste préféré (facultatif)','m-pref',headers,m.pref,true)
+      + '</div>'
+      + '<label class="f">Disponibilités</label>'
+      + '<div class="pill-toggle">'
+      + '<button class="'+(m.dayCols.length?'':'on')+'" onclick="setAvailMode(\'text\')">Une colonne « textuel » (ex : jeudi, samedi)</button>'
+      + '<button class="'+(m.dayCols.length?'on':'')+'" onclick="setAvailMode(\'cols\')">Une colonne par jour (cases à cocher Google Form)</button>'
+      + '</div>';
+    if(m.dayCols.length){
+      preview += '<div class="map-grid">' + headers.map((h,i)=>'<label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" class="daycol" value="'+i+'" '+(m.dayCols.some(dc=>dc.i===i)?'checked':'')+'> '+esc(h)+'</label>').join('') + '</div>';
+    } else {
+      preview += mapSel('Colonne des disponibilités','m-avail',headers,m.availText);
+    }
+    preview += '<label class="f">Mode d\u2019import</label><div class="pill-toggle">'
+      + '<button class="'+(ui.importMode==='replace'?'on':'')+'" onclick="ui.importMode=\'replace\';render()">Remplacer la liste actuelle</button>'
+      + '<button class="'+(ui.importMode==='merge'?'on':'')+'" onclick="ui.importMode=\'merge\';render()">Ajouter à la liste actuelle</button></div>';
+    const sample = mapped.slice(0,6);
+    preview += '<div class="planning-wrap" style="margin-top:10px"><table><tr><th>Bénévole</th><th>Email</th><th>Disponibilités reconnues</th><th>Préférences</th></tr>'
+      + sample.map(v=>'<tr><td><b>'+esc(volName(v))+'</b></td><td>'+esc(v.email)+'</td><td>'
+        + (v.avail.length? state.days.filter(d=>v.avail.includes(d.id)).map(d=>'<span class="badge b-ok">'+esc(d.label)+'</span>').join(' ') : '<span class="badge b-warn">aucune reconnue</span>')
+        + '</td><td>'+(v.prefs.length? state.posts.filter(p=>v.prefs.includes(p.id)).map(p=>esc(p.name)).join(', ') : '<small style="color:var(--muted)">—</small>')+'</td></tr>').join('')
+      + '</table></div>'
+      + '<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">'
+      + '<button class="btn btn-primary" onclick="doImport()">✔ Importer '+mapped.length+' bénévole(s)</button>'
+      + '<button class="btn btn-ghost" onclick="ui.lastRows=null;render()">Annuler</button></div></div>';
+  }
+  return '<h2>Import des bénévoles</h2>'
+   + '<p class="sub">Importez l\u2019export de votre Google Form (CSV) ou vos anciens fichiers Excel de planning (.xlsx) : la lecture est native, sans conversion. L\u2019analyse reconnaît automatiquement les colonnes usuelles (prénom, nom, email, téléphone) et les disponibilités (une colonne par jour, ou une colonne textuelle type « jeudi, vendredi »).</p>'
+   + '<div class="card"><h3>📄 Source des données</h3>'
+   + '<div class="row"><div style="flex:2;min-width:280px"><label class="f">Fichier CSV ou Excel (.xlsx)</label><input type="file" id="csvfile" accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="width:100%"></div>'
+   + '<div style="flex:3;min-width:280px"><label class="f">…ou collez le contenu CSV ici</label><textarea id="csvtext" rows="4" style="width:100%" placeholder="Horodateur,Prénom,Nom,Email,Quels jours êtes-vous disponible ?&#10;12/03/2026,Anna,Morvan,anna@mail.fr,Jeudi, Vendredi, Samedi"></textarea></div></div>'
+   + '<div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">'
+   + '<button class="btn btn-primary" onclick="analyzeCSV()">Analyser le fichier / le texte</button>'
+   + '<button class="btn btn-cyan" onclick="demoData()">Essayer avec 80 bénévoles de démonstration</button></div>'
+   + '<p class="hint">Conseil Google Form : utilisez une question « Cases à cocher » avec une option par jour (Jeudi, Vendredi, Samedi, Dimanche) : l\u2019export donnera une seule colonne « Jeudi, Vendredi » parfaitement reconnue. Astuce Excel : mettez la première ligne du tableau avec les noms de colonnes, et formatez la colonne téléphone en « Texte » pour conserver le 0 initial.</p>'
+   + (ui.xlsxSheets && ui.xlsxSheets.length>1 && !ui.lastRows
+      ? '<div class="card"><h3>📑 Feuilles détectées dans le classeur Excel</h3><p class="hint">Ce classeur contient plusieurs onglets : choisissez celui à importer.</p><div class="row">'
+        + ui.xlsxSheets.map((s,i)=>'<div><button class="btn '+(i===0?'btn-primary':'btn-ghost')+'" onclick="importSheet('+i+')">'+esc(s.name)+'</button></div>').join('')
+        + '</div></div>' : '')
+   + preview;
+}
+function mapSel(label,id,headers,val,optional){
+  return '<div><label class="f">'+label+'</label><select id="'+id+'" onchange="remap()">'
+    + (optional?'<option value="">— aucune —</option>':'')
+    + headers.map((h,i)=>'<option value="'+i+'" '+(val===i?'selected':'')+'>'+esc(h||('colonne '+(i+1)))+'</option>').join('')
+    + '</select></div>';
+}
+function setAvailMode(mode){
+  if(!ui.lastRows) return;
+  if(mode==='cols'){
+    const m=ui.lastRows.m; m.dayCols = ui.lastRows.headers.map((h,i)=>({i,dayId:guessDayId(h)})).filter(x=>x.dayId);
+    m.availText=null;
+  } else {
+    const m=ui.lastRows.m; m.dayCols=[]; m.availText = ui.lastRows.headers.length-1;
+  }
+  render();
+}
+function guessDayId(h){
+  const n=norm(h);
+  for(const dn of Object.keys(DAY_NAMES)){ if(n.includes(dn)){ const d=state.days.find(x=>norm(x.label)===dn); if(d)return d.id; } }
+  const d=state.days.find(x=>n.includes(norm(x.label))); return d?d.id:null;
+}
+function remap(){
+  if(!ui.lastRows) return;
+  const {headers,m}=ui.lastRows;
+  m.first = document.getElementById('m-first') ? +document.getElementById('m-first').value : m.first;
+  m.last = document.getElementById('m-last') ? +document.getElementById('m-last').value : m.last;
+  m.email = document.getElementById('m-email') ? (document.getElementById('m-email').value===''?null:+document.getElementById('m-email').value) : m.email;
+  m.phone = document.getElementById('m-phone') ? (document.getElementById('m-phone').value===''?null:+document.getElementById('m-phone').value) : m.phone;
+  m.pref = document.getElementById('m-pref') ? (document.getElementById('m-pref').value===''?null:+document.getElementById('m-pref').value) : m.pref;
+  m.availText = document.getElementById('m-avail') ? (document.getElementById('m-avail').value===''?null:+document.getElementById('m-avail').value) : m.availText;
+  const dcs=[...document.querySelectorAll('.daycol:checked')].map(c=>({i:+c.value, dayId:guessDayId(ui.lastRows.headers[+c.value])}));
+  if(dcs.length) m.dayCols=dcs;
+  render();
+}
+function analyzeCSV(){
+  const fileInput=document.getElementById('csvfile');
+  const ta=document.getElementById('csvtext');
+  const useFile = fileInput.files && fileInput.files[0];
+  if(useFile){
+    if(/\.xlsx$/i.test(useFile.name)){ readXLSX(useFile); return; }
+    const r=new FileReader();
+    r.onload=()=>{ processCSVText(r.result); };
+    r.readAsText(useFile,'UTF-8');
+  } else if(ta.value.trim()){
+    processCSVText(ta.value);
+  } else {
+    flash('Choisissez un fichier CSV ou Excel (.xlsx), ou collez du texte à analyser.', true);
+  }
+}
+function processCSVText(text){
+  if(text.charCodeAt(0)===0xFEFF) text=text.slice(1);
+  const {headers,rows} = parseCSV(text);
+  processTable(headers, rows, 'CSV');
+}
+function processTable(headers, rowsArr, srcName){
+  if(!headers || !headers.length || !rowsArr || !rowsArr.length){
+    flash('Aucune donnée trouvée dans '+(srcName||'le fichier')+'. Vérifiez que la première ligne contient les noms de colonnes.', true); return;
+  }
+  const w = Math.max(headers.length, ...rowsArr.map(r=>r.length||0));
+  while(headers.length<w) headers.push('');
+  const rows = rowsArr.map(r=>{
+    const o={}; headers.forEach((h,i)=>o[h]=(r[i]!=null?String(r[i]).trim():'')); return o;
+  });
+  const rowsH = rows.map(r=>Object.assign({__headers:headers}, r));
+  const m = inferMapping(headers);
+  ui.lastRows = {headers, rows:rowsH, m};
+  ui.importMode = state.volunteers.length ? 'merge' : 'replace';
+  render();
+  flash(headers.length+' colonnes analysées ('+(srcName||'fichier')+') : vérifiez le mapping puis importez.');
+}
+
+/* ---------- Lecture native .xlsx (ZIP + XML, sans bibliothèque externe) ---------- */
+async function readXLSX(file){
+  if(typeof DecompressionStream==='undefined'){
+    flash('Ce navigateur ne sait pas lire le .xlsx directement : enregistrez le fichier au format CSV puis importez-le.', true); return;
+  }
+  try{
+    const buf = await file.arrayBuffer();
+    const files = await zipEntries(buf);
+    ui._zipFiles = files;
+    const dp = new DOMParser();
+    const wb = dp.parseFromString(await entryText(files,'xl/workbook.xml'),'text/xml');
+    let relMap={};
+    if(files['xl/_rels/workbook.xml.rels']){
+      const rels = dp.parseFromString(await entryText(files,'xl/_rels/workbook.xml.rels'),'text/xml');
+      [...rels.getElementsByTagName('Relationship')].forEach(r=>{ relMap[r.getAttribute('Id')]=r.getAttribute('Target'); });
+    }
+    ui.xlsxSheets = [...wb.getElementsByTagName('sheet')].map(s=>{
+      let rid = s.getAttribute('r:id');
+      if(!rid){ for(let i=0;i<s.attributes.length;i++){ if(/}id$/.test(s.attributes[i].name)){ rid=s.attributes[i].value; break; } } }
+      let t = relMap[rid] || '';
+      t = t.replace(/^\/+/,'');
+      if(t && !/^xl\//.test(t)) t = 'xl/' + t;
+      return {name: s.getAttribute('name') || 'Feuille', path: t};
+    }).filter(x=>x.path && files[x.path]);
+    if(!ui.xlsxSheets.length) throw new Error('no sheet');
+    if(ui.xlsxSheets.length>1){
+      render();
+      flash('Classeur multi-feuilles ('+ui.xlsxSheets.length+' onglets) : choisissez la feuille à importer ci-dessous.');
+    } else {
+      await importSheet(0);
+    }
+  }catch(e){
+    flash('Impossible de lire ce fichier .xlsx. Enregistrez-le au format CSV puis réessayez.', true);
+  }
+}
+async function importSheet(idx){
+  try{
+    const files = ui._zipFiles;
+    const sheet = ui.xlsxSheets[idx];
+    let shared=[];
+    if(files['xl/sharedStrings.xml']){
+      const sdoc = new DOMParser().parseFromString(await entryText(files,'xl/sharedStrings.xml'),'text/xml');
+      shared = [...sdoc.getElementsByTagName('si')].map(si=>{
+        let t=''; [...si.getElementsByTagName('t')].forEach(x=>{ t+=x.textContent; }); return t;
+      });
+    }
+    const wdoc = new DOMParser().parseFromString(await entryText(files,sheet.path),'text/xml');
+    const rowsArr=[];
+    [...wdoc.getElementsByTagName('row')].forEach(row=>{
+      const cells=[];
+      [...row.getElementsByTagName('c')].forEach(c=>{
+        const col = colIndex(c.getAttribute('r'));
+        const t = c.getAttribute('t');
+        let val='';
+        if(t==='s'){ const v=c.getElementsByTagName('v')[0]; val = v ? (shared[parseInt(v.textContent,10)]||'') : ''; }
+        else if(t==='inlineStr'){ [...c.getElementsByTagName('t')].forEach(x=>{ val+=x.textContent; }); }
+        else { const v=c.getElementsByTagName('v')[0]; val = v ? v.textContent : ''; }
+        cells[col]=val;
+      });
+      const dense=[]; for(let i=0;i<cells.length;i++) dense.push(cells[i]==null?'':String(cells[i]));
+      if(dense.some(v=>v!=='')) rowsArr.push(dense);
+    });
+    if(!rowsArr.length) throw new Error('empty');
+    const headers = rowsArr[0].map(v=>String(v||'').trim());
+    processTable(headers, rowsArr.slice(1), 'Excel · '+sheet.name);
+  }catch(e){
+    flash('Erreur de lecture de la feuille Excel. Enregistrez le fichier en CSV et réessayez.', true);
+  }
+}
+function colIndex(ref){
+  const m=(ref||'').match(/^([A-Za-z]+)/);
+  if(!m) return 0;
+  let n=0; const s=m[1].toUpperCase();
+  for(let i=0;i<s.length;i++){ n = n*26 + (s.charCodeAt(i)-64); }
+  return Math.max(0, n-1);
+}
+async function zipEntries(buf){
+  const view=new DataView(buf); const u8=new Uint8Array(buf);
+  let eocd=-1;
+  const limit = buf.byteLength-22-65536;
+  for(let i=buf.byteLength-22;i>=0 && i>=limit;i--){
+    if(view.getUint32(i,true)===0x06054b50){ eocd=i; break; }
+  }
+  if(eocd<0) throw new Error('not zip');
+  const count=view.getUint16(eocd+10,true);
+  let off=view.getUint32(eocd+16,true);
+  const files={};
+  for(let i=0;i<count;i++){
+    if(view.getUint32(off,true)!==0x02014b50) break;
+    const method=view.getUint16(off+10,true);
+    const csize=view.getUint32(off+20,true);
+    const nlen=view.getUint16(off+28,true), elen=view.getUint16(off+30,true), clen=view.getUint16(off+32,true);
+    const lho=view.getUint32(off+42,true);
+    const name=new TextDecoder().decode(u8.slice(off+46,off+46+nlen));
+    const nlen2=view.getUint16(lho+26,true), elen2=view.getUint16(lho+28,true);
+    files[name]={method, csize, start:lho+30+nlen2+elen2, buf};
+    off+=46+nlen+elen+clen;
+  }
+  return files;
+}
+async function inflateEntry(f){
+  const raw=f.buf.slice(f.start, f.start+f.csize);
+  if(f.method===0) return new Uint8Array(raw);
+  const ds=new DecompressionStream('deflate-raw');
+  const stream=new Blob([raw]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function entryText(files, path){
+  const f=files[path];
+  if(!f) throw new Error('missing '+path);
+  return new TextDecoder().decode(await inflateEntry(f));
+}
+function doImport(){
+  if(!ui.lastRows) return;
+  const {rows,m}=ui.lastRows;
+  const mapped = rows.map(r=>mapVolunteer(r,m)).filter(v=>v.first||v.last);
+  if(!mapped.length){ flash('Aucun bénévole exploitable dans ces données.', true); return; }
+  if(ui.importMode==='replace'){ state.volunteers = mapped; }
+  else {
+    // dédoublonnage simple email / nom+prénom
+    const key=v=>norm(v.first)+'|'+norm(v.last)+'|'+norm(v.email);
+    const existing=new Set(state.volunteers.map(key));
+    mapped.forEach(v=>{ if(!existing.has(key(v))) state.volunteers.push(v); });
+  }
+  ui.lastRows=null;
+  save(); switchTab('vols');
+  flash(mapped.length+' bénévole(s) importé(s). ✔ Passez au dispatch dans le planning.');
+}
+
+/* ============================ DONNÉES DE DÉMONSTRATION ============================ */
+function demoData(){
+  const firsts=['Anna','Loann','Maëlle','Gabin','Elouan','Lila','Tom','Soizic','Malo','Jade','Ewen','Anaïs','Corentin','Louise','Tristan','Camille','Yann','Aël','Sacha','Maëlys','Gaël','Clarisse','Ilan','Rozenn','Aurélien','Léna','Quentin','Sterenn','Bilal','Océane','Marius','Aziliz','Noé','Terrez','Kevin','Ismaël','Garance','Pierre','Solène','Aksel','Fanette','Rémi','Apolline','Evan','Naïa','Théo','Ambre','Ronan','Léonie','Idriss','Sharone','Nolan','Elisa','Bastien','Violette','Tanguy','Amélie','Marceau','Héloïse','Kenzo','Lucie','Modibo','Garance','Maylis','Simon','Ambroise','Paulette','Diego','Annaëlle','Ulysse','Maude','Ilan','Lana','Enzo','Perinne','Yoann','Chloé','Alan','Marilou','Aksel'];
+  const lasts=['Morvan','Le Goff','Perrot','Gueguen','Le Bihan','Stephan','Kervadec','Balbino','Ollivier','Madelin','Riou','Cotto','Prigent','L'+'’'+'Hostis','Riou','Kermarrec','Tanguy','Nedelec','Fichou','Cleach','Signor','Mansion','Bothorel','Salic','Le Pichon','Kerdiles','Abalain','Guillou','Bélégo','Le Beller','Vourc\'h','Hemon','Calvez','Garcia','Marrec','Pichené','Burel','Le Duff','Danielou','Belbéoch'];
+  const posts=['p-acc','p-buv','p-bar','p-sec','p-cat','p-sce','p-mer','p-net'];
+  state.volunteers=[]; state.assignments=[];
+  const n=80;
+  for(let i=0;i<n;i++){
+    const f=firsts[i%firsts.length], l=lasts[(i*3+1)%lasts.length];
+    // dispo aléatoire : 40 % présent les 4 jours, sinon 1 à 3 jours
+    let avail;
+    if(Math.random()<0.4) avail=state.days.map(d=>d.id);
+    else {
+      avail=state.days.filter(()=>Math.random()<0.65).map(d=>d.id);
+      if(!avail.length) avail=[state.days[Math.floor(Math.random()*state.days.length)].id];
+    }
+    const prefs=Math.random()<0.5 ? [posts[Math.floor(Math.random()*posts.length)]] : [];
+    state.volunteers.push({id:uid('v'), first:f, last:l,
+      email:(norm(f)+'.'+norm(l).replace(/[^a-z]/g,'')+'@mail.fr'), phone:'06 '+String(10+Math.floor(Math.random()*89))+' '+String(10+Math.floor(Math.random()*89))+' '+String(10+Math.floor(Math.random()*89))+' '+String(10+Math.floor(Math.random()*89)),
+      avail, prefs});
+  }
+  save(); switchTab('vols'); flash('80 bénévoles de démonstration créés. Ouvrez le Planning et lancez le dispatch.');
+}
+
+/* ============================ EXPORTS ============================ */
+function download(name, content, mime){
+  const blob=new Blob(['\ufeff'+content],{type:(mime||'text/csv')+';charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},400);
+}
+function exportVols(){
+  const head=['Prénom','Nom','Email','Téléphone', ...state.days.map(d=>'Dispo '+d.label), 'Créneaux affectés'];
+  const lines=[head.join(';')];
+  [...state.volunteers].sort((a,b)=>volName(a).localeCompare(volName(b))).forEach(v=>{
+    const shifts=shiftsOf(v.id).map(a=>{
+      const d=state.days.find(x=>x.id===a.dayId), s=state.slots.find(x=>x.id===a.slotId), p=state.posts.find(x=>x.id===a.postId);
+      return d.label+' '+s.label+' ('+p.name+')';
+    }).join(' | ');
+    lines.push([v.first,v.last,v.email,v.phone, ...state.days.map(d=>isAvailable(v,d.id)?'Oui':'Non'), shifts].join(';'));
+  });
+  download('uos-benevoles.csv', lines.join('\n'));
+  flash('Export CSV des bénévoles téléchargé. ✔');
+}
+function exportPlanning(){
+  const head=['Jour','Date','Créneau','Horaires','Poste','Bénévoles affectés','Effectif','Min','Max'];
+  const lines=[head.join(';')];
+  state.days.forEach(d=>state.slots.forEach(s=>state.posts.forEach(p=>{
+    const list=assignedIn(d.id,s.id,p.id).map(a=>{ const v=state.volunteers.find(x=>x.id===a.volId); return v?volName(v):'?'; });
+    lines.push([d.label,d.date,s.label,s.time,p.name,list.join(' | '),list.length,p.min,p.max].join(';'));
+  })));
+  download('uos-planning.csv', lines.join('\n'));
+  flash('Export CSV du planning téléchargé. ✔');
+}
+function exportVolSchedule(){
+  const head=['Prénom','Nom','Email','Téléphone','Affectations détaillées'];
+  const lines=[head.join(';')];
+  state.volunteers.forEach(v=>{
+    const shifts=shiftsOf(v.id).map(a=>{
+      const d=state.days.find(x=>x.id===a.dayId), s=state.slots.find(x=>x.id===a.slotId), p=state.posts.find(x=>x.id===a.postId);
+      return d.label+' '+d.date+' · '+s.label+' ('+s.time+') : '+p.name;
+    }).join(' || ');
+    lines.push([v.first,v.last,v.email,v.phone,shifts].join(';'));
+  });
+  download('uos-fiches-benevoles.csv', lines.join('\n'));
+  flash('Fiches individuelles exportées. ✔');
+}
+
+/* ============================ SYNCHRONISATION D'ÉQUIPE (Firebase RTDB) ============================ */
+let sync = {on:false, url:'', auth:'', es:null, poll:null, pending:null, lastAt:0, ctrl:null};
+const SYNC_ID = Math.random().toString(36).slice(2,10);
+
+function syncLoadCfg(){
+  try{ const s=JSON.parse(localStorage.getItem('uos-sync-cfg')||'null');
+    if(s){ sync.url=s.url||''; sync.auth=s.auth||''; sync.on=!!s.on; } }catch(e){}
+}
+function syncSaveCfg(){ try{ localStorage.setItem('uos-sync-cfg', JSON.stringify({on:sync.on, url:sync.url, auth:sync.auth})); }catch(e){} }
+function syncBase(){ return sync.url.replace(/\/+$/,'') + '/state.json'; }
+function syncQuery(){ return sync.auth ? '?auth=' + encodeURIComponent(sync.auth) : ''; }
+
+function syncPush(){
+  if(!sync.on || !sync.url) return;
+  clearTimeout(sync._t);
+  sync._t = setTimeout(()=>{
+    const payload = Object.assign({}, state, {__sync:{by:SYNC_ID, at:Date.now()}});
+    fetch(syncBase()+syncQuery(), {method:'PUT', body:JSON.stringify(payload)})
+      .then(r=>{ if(r.ok){ sync.lastAt=Date.now(); } })
+      .catch(()=>{});
+  }, 900);
+}
+function syncStart(){
+  if(!/^https:\/\/.+/.test(sync.url||'')) return;
+  syncStop(true);
+  sync.on = true; syncSaveCfg();
+  // 1) récupérer l'état distant
+  fetch(syncBase()+syncQuery()).then(r=>r.json()).then(remote=>{
+    if(remote && typeof remote==='object'){
+      const clean = Object.assign({}, remote); delete clean.__sync;
+      if(clean.days && clean.volunteers){
+        if(!state.volunteers.length){ applyRemote(clean); }
+        else if(JSON.stringify(clean)!==JSON.stringify(state)){
+          if(confirm('La base partagée contient déjà des données différentes de votre version locale.\n\nOK = charger la version de la base (votre version locale sera remplacée, faites une sauvegarde JSON avant si besoin).\nAnnuler = envoyer votre version locale vers la base.')){
+            applyRemote(clean);
+          } else { syncPush(); }
+        }
+      } else { syncPush(); }
+    } else { syncPush(); }
+  }).catch(()=>{ syncPush(); }).finally(()=>{ startStream(); });
+}
+function startStream(){
+  try{
+    sync.es = new EventSource(syncBase()+syncQuery());
+    sync.es.addEventListener('put', e=>{
+      try{
+        const msg = JSON.parse(e.data);
+        if(msg && msg.path==='/' && msg.data) handleRemote(msg.data);
+      }catch(err){}
+    });
+    sync.es.onerror = ()=>{
+      if(sync.es){ sync.es.close(); sync.es=null; }
+      if(!sync.poll && sync.on){
+        sync.poll = setInterval(()=>{
+          fetch(syncBase()+syncQuery()).then(r=>r.json()).then(d=>{ if(d) handleRemote(d); }).catch(()=>{});
+        }, 6000);
+      }
+    };
+  }catch(e){
+    sync.poll = setInterval(()=>{
+      fetch(syncBase()+syncQuery()).then(r=>r.json()).then(d=>{ if(d) handleRemote(d); }).catch(()=>{});
+    }, 6000);
+  }
+}
+function handleRemote(remote){
+  if(!remote || typeof remote!=='object') return;
+  const tag = remote.__sync;
+  const clean = Object.assign({}, remote); delete clean.__sync;
+  if(!clean.days || !clean.volunteers) return;
+  if(tag && tag.by===SYNC_ID) return;                    // écho de notre propre écriture
+  if(JSON.stringify(clean)===JSON.stringify(state)) return; // déjà à jour
+  const busy = document.getElementById('modalBg').classList.contains('open')
+    || ['INPUT','TEXTAREA','SELECT'].includes((document.activeElement||{}).tagName||'');
+  if(busy){ sync.pending = clean; return; }              // attendre la fin de la saisie
+  applyRemote(clean);
+  flash('Mise à jour reçue de la base partagée. 🔄');
+}
+function applyRemote(clean){
+  state = clean;
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+  render();
+}
+function syncStop(keepCfg){
+  if(sync.es){ try{sync.es.close();}catch(e){} sync.es=null; }
+  if(sync.poll){ clearInterval(sync.poll); sync.poll=null; }
+  if(sync.ctrl){ try{sync.ctrl.abort();}catch(e){} sync.ctrl=null; }
+  clearTimeout(sync._t);
+  sync.on=false; if(!keepCfg) syncSaveCfg();
+}
+function syncConnect(){
+  const u=document.getElementById('sync-url').value.trim();
+  if(!/^https:\/\/.+/.test(u)){ flash('L\u2019URL de la base doit commencer par https://', true); return; }
+  sync.url=u; sync.auth=document.getElementById('sync-auth').value.trim();
+  syncStart(); render();
+  flash('Synchronisation activée : connexion à la base partagée…');
+}
+function viewSync(){
+  const st = sync.on ? '<span class="badge b-ok">✔ Activée — temps réel</span>' : '<span class="badge b-warn">Désactivée (mode local)</span>';
+  return '<h2>Synchronisation d\u2019équipe</h2>'
+  + '<p class="sub">Partagez une même base en ligne : chaque modification (bénévoles, affectations, plannings) est envoyée et reçue automatiquement par toute l\u2019équipe, comme sur un Drive.</p>'
+  + '<div class="card"><h3>☁️ État '+st+'</h3>'
+  + '<div class="stat-line"><span>Base partagée</span><b style="word-break:break-all">'+(sync.url?esc(sync.url):'—')+'</b></div>'
+  + '<div class="stat-line"><span>Dernier envoi réussi</span><b>'+(sync.lastAt?new Date(sync.lastAt).toLocaleTimeString('fr-FR'):'—')+'</b></div>'
+  + '</div>'
+  + '<div class="card"><h3>🔗 Connexion à la base</h3>'
+  + '<label class="f">URL Firebase Realtime Database</label>'
+  + '<input type="text" id="sync-url" placeholder="https://ushant-crew-default-rtdb.europe-west1.firebasedatabase.app" style="width:100%" value="'+esc(sync.url||'')+'">'
+  + '<label class="f">Clé secrète / token (facultatif — si vos règles de sécurité sont fermées)</label>'
+  + '<input type="text" id="sync-auth" style="width:100%" value="'+esc(sync.auth||'')+'">'
+  + '<div class="row" style="margin-top:12px">'
+  + '<div><button class="btn btn-primary" onclick="syncConnect()">Activer la synchronisation</button></div>'
+  + (sync.on?'<div><button class="btn btn-danger" onclick="syncStop();render();flash(\'Synchronisation désactivée : retour au mode local.\')">Désactiver</button></div>':'')
+  + '</div>'
+  + '<p class="hint">La configuration est mémorisée dans ce navigateur : chaque membre de l\u2019équipe la saisit une seule fois. À la connexion, l\u2019app vous propose de charger la version de la base ou d\u2019y envoyer la vôtre.</p></div>'
+  + '<div class="card"><h3>🛠 Mise en place de la base (une fois, 5 minutes)</h3>'
+  + '<ol style="line-height:1.8;font-size:14px">'
+  + '<li>Créez un compte gratuit sur <b>console.firebase.google.com</b>, puis « Créer un projet » (ex. <i>ushant-crew</i>).</li>'
+  + '<li>Dans le menu « Build », ouvrez <b>Realtime Database</b> → « Créer une base de données » (choisissez l\u2019Europe).</li>'
+  + '<li>Onglet « Règles » : remplacez le contenu par <code>{"rules":{".read":true,".write":true}}</code> et publiez (ou gardez des règles fermées et collez la clé secrète du projet dans le champ ci-dessus).</li>'
+  + '<li>Copiez l\u2019URL de la base (voir en haut de la page Firebase) et collez-la ci-dessus → Activer.</li>'
+  + '<li>Partagez le même fichier HTML à chaque responsable (planning, buvette, sécurité…) : chacun colle la même URL, et tout le monde voit les mêmes données.</li>'
+  + '</ol>'
+  + '<p class="hint">Recommandé : hébergez le fichier sur GitHub Pages pour que toute l\u2019équipe utilise exactement la même adresse, y compris sur smartphone le jour J. La synchro fonctionne aussi en ouvrant le fichier en local (double-clic).</p></div>'
+  + '<div class="card" style="border-left:4px solid var(--amber)"><h3>⚖️ Travailler à plusieurs : la règle appliquée</h3>'
+  + '<p style="font-size:14px;line-height:1.6">Les modifications se propagent en continu (flux temps réel, sinon rafraîchissement toutes les 6 s), avec une petite patience si quelqu\u2019un est en train de saisir un champ. La règle est « le dernier qui enregistre a raison » : si deux personnes modifient exactement le même élément en même temps, la dernière écriture écrase la première. Dans la pratique, répartissez-vous les onglets (l\u2019un sur le planning, l\u2019autre sur les bénévoles, un troisième sur l\u2019import) : les collisions deviennent impossibles.</p></div>';
+}
+
+/* ============================ INIT ============================ */
+switchTab('dashboard');
+syncLoadCfg();
+if(sync.on && sync.url){ syncStart(); }
+</script>
+</body>
+</html>
