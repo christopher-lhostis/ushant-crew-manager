@@ -140,17 +140,19 @@
 
 <script>
 /* ============================ ÉTAT ============================ */
-const LS_KEY = 'uos-crew-manager-v1';
+const LS_KEY = 'uos-crew-manager-v2';
 const DAY_NAMES = {lundi:'lundi',mardi:'mardi',mercredi:'mercredi',jeudi:'jeudi',vendredi:'vendredi',samedi:'samedi',dimanche:'dimanche'};
 const TRUE_WORDS = /^(\s*)(oui|yes|y|x|vrai|true|1|dispo|disponible|ok|checked)(\s*)$/i;
 
 function defaultState(){
   return {
     days:[
+      {id:'d-me', label:'Mercredi', date:'26/08/2026', kind:'Montage'},
       {id:'d-j', label:'Jeudi', date:'27/08/2026', kind:'Montage'},
       {id:'d-v', label:'Vendredi', date:'28/08/2026', kind:'Festival'},
       {id:'d-s', label:'Samedi', date:'29/08/2026', kind:'Festival'},
-      {id:'d-d', label:'Dimanche', date:'30/08/2026', kind:'Festival + Démontage'}
+      {id:'d-di', label:'Dimanche', date:'30/08/2026', kind:'Festival'},
+      {id:'d-lu', label:'Lundi', date:'31/08/2026', kind:'Démontage'}
     ],
     slots:[
       {id:'s-mat', label:'Matin', time:'08h – 13h'},
@@ -159,14 +161,19 @@ function defaultState(){
       {id:'s-nuit', label:'Nuit', time:'00h30 – 02h30'}
     ],
     posts:[
-      {id:'p-acc', name:'Accueil / Billetterie', min:2, max:3},
-      {id:'p-buv', name:'Buvette extérieure', min:3, max:5},
-      {id:'p-bar', name:'Bar Grande Salle', min:2, max:4},
-      {id:'p-sec', name:'Sécurité / Ouverture salle', min:2, max:3},
+      {id:'p-mon', name:'Montage / Démontage', min:4, max:10},
+      {id:'p-buv', name:'Buvette', min:3, max:5},
+      {id:'p-res', name:'Restauration / Cuisine', min:2, max:4},
+      {id:'p-bar', name:'Bar', min:2, max:3},
+      {id:'p-son', name:'Son', min:1, max:2},
+      {id:'p-lum', name:'Lumière', min:1, max:2},
+      {id:'p-sec', name:'Sécurité / Contrôle billets', min:2, max:4},
+      {id:'p-cam', name:'Animation / Accueil camping', min:1, max:3},
+      {id:'p-mer', name:'Merchandising', min:1, max:2},
+      {id:'p-dec', name:'Décoration', min:1, max:3},
+      {id:'p-pro', name:'Propreté / Nettoyage', min:2, max:4},
       {id:'p-cat', name:'Catering bénévoles', min:1, max:2},
-      {id:'p-sce', name:'Backline / Scène', min:1, max:2},
-      {id:'p-mer', name:'Merch / Infos festival', min:1, max:2},
-      {id:'p-net', name:'Nettoyage / Plages horaires', min:2, max:3}
+      {id:'p-run', name:'Runner / Transports', min:1, max:2}
     ],
     volunteers:[],
     assignments:[]
@@ -594,15 +601,31 @@ function parseAvailText(txt){
   return state.days.filter(d=>found.has(d.label.toLowerCase())).map(d=>d.id);
 }
 function truthy(v){ return v!=null && v.trim()!=='' && !/^non|^no$|^0$|^faux|^absen/i.test(v.trim()); }
-function inferMapping(headers){
-  const m={first:null,last:null,email:null,phone:null,availText:null,dayCols:[],pref:null};
+function splitPostTokens(cell){
+  return String(cell||'').split(/[,;/·•&+|]|\bet\b/)
+    .map(t=>norm(t).replace(/[^a-z0-9 ]/g,'').trim())
+    .filter(t=>t.length>=3);
+}
+function matchPostTokens(cell){
+  const toks = splitPostTokens(cell);
+  if(!toks.length) return [];
+  const out=[];
+  state.posts.forEach(p=>{
+    const pn = norm(p.name);
+    if(toks.some(t=>pn.indexOf(t)>=0 || (t.length>=3 && t.indexOf(pn)===0))) out.push(p.id);
+  });
+  return out;
+}
+function inferMapping(headers, dataRows){
+  const m={first:null,last:null,email:null,phone:null,availText:null,dayCols:[],pref:null,prefAuto:null,_prefAutoDefault:null};
+  const sampleN = Math.min(dataRows ? dataRows.length : 0, 60);
+  const cell = (r,i)=> (dataRows && dataRows[r] && dataRows[r][i] != null) ? String(dataRows[r][i]) : '';
   headers.forEach((h,i)=>{
     const n=norm(h);
-    if(m.first===null && /prenom|prÉnom|first/.test(n)) m.first=i;
-    if(m.last===null && /(nom(?!.*poste))|last|famille/.test(n) && !/poste|pref|note/.test(n)) m.last=i;
+    if(m.first===null && /prenom|first/.test(n)) m.first=i;
+    if(m.last===null && /(^|[^a-z])nom([^a-z]|$)|nom de famille|last/.test(n) && !/poste|pref|souhait|mission/.test(n)) m.last=i;
     if(m.email===null && /mail|courriel/.test(n)) m.email=i;
     if(m.phone===null && /tel|phone|portable|gsm/.test(n)) m.phone=i;
-    if(m.pref===null && /poste|pref|souhait|mission|equipe/.test(n) && !/nom/.test(n)) m.pref=i;
     // colonnes-jours : en-tête contenant un jour ou une date du festival
     let isDay=false;
     Object.keys(DAY_NAMES).forEach(dn=>{ if(n.includes(dn)) isDay=true; });
@@ -613,15 +636,47 @@ function inferMapping(headers){
     })()});
   });
   if(m.first===null && headers.length) m.first=0;
-  if(m.last===null && headers.length>1) m.last=1;
+  if(m.last===null && headers.length>1) m.last=(m.first===0?1:0);
   if(m.first!==null && m.first===m.last && headers.length>1) m.last=(m.first+1)%headers.length;
-  // colonne multi-valeurs de dispo
+  // colonne multi-valeurs de disponibilités : on choisit la colonne dont le CONTENU mentionne
+  // le plus de jours reconnus (les en-têtes seuls sont trompeurs : « Es-tu disponible… » = Oui/Non)
   if(!m.dayCols.length){
-    headers.forEach((h,i)=>{
-      if(m.availText===null && /dispo|disponibil|present|disponibilité/.test(norm(h))) m.availText=i;
-    });
-    if(m.availText===null && headers.length>2) m.availText = headers.length-1;
+    let best=-1, bestScore=0, bestDispo=false;
+    for(let i=0;i<headers.length;i++){
+      if(i===m.first||i===m.last) continue;
+      let score=0;
+      for(let r=0;r<sampleN;r++) score += parseAvailText(cell(r,i)).length;
+      const dispoHeader=/dispo|present/.test(norm(headers[i]));
+      if(score>bestScore || (score>0 && score===bestScore && dispoHeader && !bestDispo)){ best=i; bestScore=score; bestDispo=dispoHeader; }
+    }
+    if(best>=0){ m.availText=best; }
+    else {
+      for(let i=0;i<headers.length;i++){ if(/dispo|present/.test(norm(headers[i]))){ m.availText=i; break; } }
+      if(m.availText===null && headers.length>2) m.availText=headers.length-1;
+    }
   }
+  // préférences de poste : colonnes « poste / souhait / top » dont le contenu mentionne des postes ;
+  // à défaut, les colonnes au contenu le plus riche en postes connus
+  const excluded=[m.first,m.last,m.email,m.phone,m.availText].filter(x=>x!=null);
+  m.dayCols.forEach(dc=>excluded.push(dc.i));
+  const scores=headers.map((h,i)=>{
+    if(excluded.indexOf(i)>=0) return -1;
+    let s=0;
+    for(let r=0;r<sampleN;r++){ if(matchPostTokens(cell(r,i)).length>0) s++; }
+    return s;
+  });
+  const headerPrefIdx=[];
+  headers.forEach((h,i)=>{
+    const n=norm(h);
+    if(excluded.indexOf(i)<0 && /poste|pref|souhait|top|mission|equipe/.test(n) && !/(^|[^a-z])nom([^a-z]|$)/.test(n)) headerPrefIdx.push(i);
+  });
+  const scored=headerPrefIdx.filter(i=>scores[i]>0);
+  if(scored.length){ m.prefAuto=scored; }
+  else {
+    let maxS=0; scores.forEach(s=>{ if(s>maxS) maxS=s; });
+    if(maxS>=2){ m.prefAuto=[]; scores.forEach((s,i)=>{ if(s>=Math.max(1,maxS*0.5)) m.prefAuto.push(i); }); }
+  }
+  m._prefAutoDefault=m.prefAuto;
   return m;
 }
 function mapVolunteer(row, m){
@@ -634,11 +689,11 @@ function mapVolunteer(row, m){
     const v=row[H[dc.i]];
     if(dc.dayId && truthy(v) && !avail.includes(dc.dayId)) avail.push(dc.dayId);
   });
+  const prefCols = (m.prefAuto && m.prefAuto.length) ? m.prefAuto : (typeof m.pref==='number' ? [m.pref] : []);
   let prefs=[];
-  if(m.pref!=null){
-    const t=row[H[m.pref]]||'';
-    state.posts.forEach(p=>{ if(norm(t).includes(norm(p.name).slice(0,6))) prefs.push(p.id); });
-  }
+  prefCols.forEach(ci=>{
+    if(ci!=null){ matchPostTokens(row[H[ci]]||'').forEach(id=>{ if(!prefs.includes(id)) prefs.push(id); }); }
+  });
   return {id:uid('v'), first:first.trim(), last:last.trim(),
     email: m.email!=null?(row[H[m.email]]||''):'', phone: m.phone!=null?(row[H[m.phone]]||''):'',
     avail, prefs};
@@ -658,7 +713,11 @@ function viewImport(){
       + mapSel('Nom','m-last',headers,m.last)
       + mapSel('Email','m-email',headers,m.email)
       + mapSel('Téléphone','m-phone',headers,m.phone)
-      + mapSel('Poste préféré (facultatif)','m-pref',headers,m.pref,true)
+      + '<div><label class="f">Poste(s) souhaité(s)</label><select id="m-pref" onchange="remap()">'
+      + '<option value="auto" '+(m.pref==null?'selected':'')+'>Détection automatique ('+((m.prefAuto||[]).length)+' colonne(s))</option>'
+      + '<option value="" '+(m.pref==='none'?'selected':'')+'>— aucune —</option>'
+      + headers.map((h,i)=>'<option value="'+i+'" '+(m.pref===i?'selected':'')+'>'+esc(h||('colonne '+(i+1)))+'</option>').join('')
+      + '</select></div>'
       + '</div>'
       + '<label class="f">Disponibilités</label>'
       + '<div class="pill-toggle">'
@@ -726,7 +785,12 @@ function remap(){
   m.last = document.getElementById('m-last') ? +document.getElementById('m-last').value : m.last;
   m.email = document.getElementById('m-email') ? (document.getElementById('m-email').value===''?null:+document.getElementById('m-email').value) : m.email;
   m.phone = document.getElementById('m-phone') ? (document.getElementById('m-phone').value===''?null:+document.getElementById('m-phone').value) : m.phone;
-  m.pref = document.getElementById('m-pref') ? (document.getElementById('m-pref').value===''?null:+document.getElementById('m-pref').value) : m.pref;
+  if(document.getElementById('m-pref')){
+    const v=document.getElementById('m-pref').value;
+    if(v==='auto'){ m.pref=null; m.prefAuto=m._prefAutoDefault; }
+    else if(v===''){ m.pref='none'; m.prefAuto=null; }
+    else { m.pref=+v; m.prefAuto=null; }
+  }
   m.availText = document.getElementById('m-avail') ? (document.getElementById('m-avail').value===''?null:+document.getElementById('m-avail').value) : m.availText;
   const dcs=[...document.querySelectorAll('.daycol:checked')].map(c=>({i:+c.value, dayId:guessDayId(ui.lastRows.headers[+c.value])}));
   if(dcs.length) m.dayCols=dcs;
@@ -750,23 +814,59 @@ function analyzeCSV(){
 function processCSVText(text){
   if(text.charCodeAt(0)===0xFEFF) text=text.slice(1);
   const {headers,rows} = parseCSV(text);
-  processTable(headers, rows, 'CSV');
+  processTable([headers].concat(rows), 'CSV');
 }
-function processTable(headers, rowsArr, srcName){
-  if(!headers || !headers.length || !rowsArr || !rowsArr.length){
+function detectHeader(rowsArr){
+  const LIMIT=Math.min(rowsArr.length,12);
+  let h=0;
+  for(let i=0;i<LIMIT;i++){
+    const t=norm(rowsArr[i].join(' '));
+    if(/prenom|horodateur|adresse e-?mail/.test(t)){ h=i; break; }
+  }
+  const isDataLike=r=>r.some(c=>{
+    const s=String(c==null?'':c).trim();
+    if(!s) return false;
+    if(/^\d{4}-\d{2}-\d{2}/.test(s)) return true;                 // horodatage ISO
+    if(/^\d{5}(\.\d+)?$/.test(s)) return true;                    // série Excel (date/heure)
+    if(/^0\.\d+$/.test(s)) return true;                           // heure Excel seule
+    if(s.indexOf('@')>=0) return true;                            // email
+    if(/^0[1-9](\s?\d{2}){4}$/.test(s.replace(/[\s.]/g,''))) return true; // téléphone FR
+    return false;
+  });
+  // fusionner les éventuelles lignes d'en-tête de continuation (sous-questions, retours à la ligne)
+  let end=h+1;
+  while(end<rowsArr.length && (end-h)<=3 && !isDataLike(rowsArr[end])) end++;
+  const ws=rowsArr.slice(h,end).map(r=>r.length||0);
+  const width=Math.max.apply(null,ws);
+  const headers=[];
+  for(let c=0;c<width;c++){
+    const parts=[];
+    for(let r=h;r<end;r++){ const v=rowsArr[r][c]; if(v!=null && String(v).trim()!=='') parts.push(String(v).trim()); }
+    headers.push(parts.join(' '));
+  }
+  return {headers:headers, dataRows:rowsArr.slice(end)};
+}
+function processTable(rawRows, srcName){
+  const rowsArr=(rawRows||[]).filter(r=>r && r.some(c=>String(c==null?'':c).trim()!==''));
+  if(!rowsArr.length || rowsArr.length<2){
     flash('Aucune donnée trouvée dans '+(srcName||'le fichier')+'. Vérifiez que la première ligne contient les noms de colonnes.', true); return;
   }
-  const w = Math.max(headers.length, ...rowsArr.map(r=>r.length||0));
+  const det=detectHeader(rowsArr);
+  let headers=det.headers, dataRows=det.dataRows;
+  if(!headers.length || !dataRows.length){
+    flash('Aucune donnée exploitable dans '+(srcName||'le fichier')+'.', true); return;
+  }
+  const w=Math.max(headers.length, ...dataRows.map(r=>r.length||0));
   while(headers.length<w) headers.push('');
-  const rows = rowsArr.map(r=>{
+  const rows=dataRows.map(r=>{
     const o={}; headers.forEach((h,i)=>o[h]=(r[i]!=null?String(r[i]).trim():'')); return o;
   });
-  const rowsH = rows.map(r=>Object.assign({__headers:headers}, r));
-  const m = inferMapping(headers);
-  ui.lastRows = {headers, rows:rowsH, m};
-  ui.importMode = state.volunteers.length ? 'merge' : 'replace';
+  const rowsH=rows.map(r=>Object.assign({__headers:headers}, r));
+  const m=inferMapping(headers, dataRows);
+  ui.lastRows={headers:headers, rows:rowsH, m:m};
+  ui.importMode=state.volunteers.length?'merge':'replace';
   render();
-  flash(headers.length+' colonnes analysées ('+(srcName||'fichier')+') : vérifiez le mapping puis importez.');
+  flash(headers.length+' colonnes et '+dataRows.length+' bénévole(s) analysés ('+(srcName||'fichier')+') : vérifiez le mapping puis importez.');
 }
 
 /* ---------- Lecture native .xlsx (ZIP + XML, sans bibliothèque externe) ---------- */
@@ -833,7 +933,7 @@ async function importSheet(idx){
     });
     if(!rowsArr.length) throw new Error('empty');
     const headers = rowsArr[0].map(v=>String(v||'').trim());
-    processTable(headers, rowsArr.slice(1), 'Excel · '+sheet.name);
+    processTable(rowsArr, 'Excel · '+sheet.name);
   }catch(e){
     flash('Erreur de lecture de la feuille Excel. Enregistrez le fichier en CSV et réessayez.', true);
   }
@@ -902,7 +1002,7 @@ function doImport(){
 function demoData(){
   const firsts=['Anna','Loann','Maëlle','Gabin','Elouan','Lila','Tom','Soizic','Malo','Jade','Ewen','Anaïs','Corentin','Louise','Tristan','Camille','Yann','Aël','Sacha','Maëlys','Gaël','Clarisse','Ilan','Rozenn','Aurélien','Léna','Quentin','Sterenn','Bilal','Océane','Marius','Aziliz','Noé','Terrez','Kevin','Ismaël','Garance','Pierre','Solène','Aksel','Fanette','Rémi','Apolline','Evan','Naïa','Théo','Ambre','Ronan','Léonie','Idriss','Sharone','Nolan','Elisa','Bastien','Violette','Tanguy','Amélie','Marceau','Héloïse','Kenzo','Lucie','Modibo','Garance','Maylis','Simon','Ambroise','Paulette','Diego','Annaëlle','Ulysse','Maude','Ilan','Lana','Enzo','Perinne','Yoann','Chloé','Alan','Marilou','Aksel'];
   const lasts=['Morvan','Le Goff','Perrot','Gueguen','Le Bihan','Stephan','Kervadec','Balbino','Ollivier','Madelin','Riou','Cotto','Prigent','L'+'’'+'Hostis','Riou','Kermarrec','Tanguy','Nedelec','Fichou','Cleach','Signor','Mansion','Bothorel','Salic','Le Pichon','Kerdiles','Abalain','Guillou','Bélégo','Le Beller','Vourc\'h','Hemon','Calvez','Garcia','Marrec','Pichené','Burel','Le Duff','Danielou','Belbéoch'];
-  const posts=['p-acc','p-buv','p-bar','p-sec','p-cat','p-sce','p-mer','p-net'];
+  const posts=state.posts.map(p=>p.id);
   state.volunteers=[]; state.assignments=[];
   const n=80;
   for(let i=0;i<n;i++){
